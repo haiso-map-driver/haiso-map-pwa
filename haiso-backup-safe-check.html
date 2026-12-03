@@ -1,0 +1,37 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HAISO MAP バックアップ安全点検</title><style>body{margin:0;background:#f3f6fa;color:#172b4d;font:16px -apple-system,BlinkMacSystemFont,sans-serif}header{background:#102a43;color:white;padding:22px;font-weight:bold}main{max-width:650px;margin:auto;padding:16px}section{background:white;border:1px solid #dce4ec;border-radius:14px;padding:18px;margin-bottom:14px}h2{font-size:19px}input{max-width:100%;font-size:16px}pre{white-space:pre-wrap;font:inherit;line-height:1.8}p{line-height:1.6}</style><header>HAISO MAP ｜ バックアップ安全点検</header><main><section><h2>復元する前に確認</h2><p>JSONを選ぶだけで、v17の復元条件と件数を確認します。住所やメモは表示しません。元ファイルやアプリの保存データは変更しません。通信・アップロードも行いません。</p><input type="file" id="file" accept=".json,application/json"></section><section><h2>点検結果</h2><pre id="result" role="status">ファイルを選択してください。</pre></section><section><p>合格は形式の確認のみです。実際の復元、クラウド共有、住所の正確性は別途確認が必要です。点検後も元のバックアップを残してください。</p></section></main><script>function validData(x){return x&&Array.isArray(x.master)&&x.today&&Array.isArray(x.today.items)&&Array.isArray(x.history)}
+function validBackup(x){
+ if(!validData(x)||x.today.items.length>500)return false;
+ const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+ const entry=v=>v&&typeof v.address==='string'&&v.address.trim()&&typeof v.id==='string'&&/^[a-zA-Z0-9_-]+$/.test(v.id)&&['building','room','area','memo'].every(k=>v[k]==null||typeof v[k]==='string')&&(v.location==null||validLocation(v.location));
+ const unique=items=>new Set(items.map(v=>v.id)).size===items.length;
+ const deliveries=items=>Array.isArray(items)&&items.length<=500&&items.every(v=>entry(v)&&['未配達','配達完了','不在','再配達'].includes(v.status))&&unique(items)&&new Set(items.map(quickAddressKey)).size===items.length;
+ return x.master.every(entry)&&unique(x.master)&&date(x.today.date)&&deliveries(x.today.items)&&x.history.every(h=>h&&date(h.date)&&deliveries(h.items));
+}
+function validLocation(location) {
+ return Array.isArray(location) && location.length === 2 &&
+ location.every(Number.isFinite) && Math.abs(location[0]) <= 85 &&
+ Math.abs(location[1]) <= 180;
+}
+function normalizeSearch(value) {
+ return String(value ?? '').normalize('NFKC').toLowerCase()
+   .replace(/[‐‑‒–—−]/g, '-').replace(/\s+/g, '');
+}
+function normalizeAddress(value) {
+ return normalizeSearch(value).replace(/^(?:福岡県)?宗像市/, '')
+   .replace(/(\d+)(?:丁目|番地|番)(?=\d)/g, '$1-')
+   .replace(/(\d+)号$/, '$1');
+}
+function quickAddressKey(entry) {
+ return [normalizeAddress(entry.address),
+   normalizeSearch(entry.building), normalizeSearch(entry.room)].join('|');
+}
+
+function inspectBackup(x){
+ if(!validBackup(x)) return {ok:false};
+ const counts=Object.fromEntries(['未配達','配達完了','不在','再配達'].map(k=>[k,x.today.items.filter(v=>v.status===k).length]));
+ return {ok:true,master:x.master.length,today:x.today.items.length,date:x.today.date,history:x.history.length,counts,duplicates:x.master.length-new Set(x.master.map(quickAddressKey)).size,located:x.today.items.filter(v=>validLocation(v.location)).length};
+}
+
+const file=document.getElementById('file'),out=document.getElementById('result');let seq=0;
+file.onchange=async()=>{const n=++seq,f=file.files[0];out.textContent='確認中';if(!f){out.textContent='未選択';return;}try{if(f.size>50*1024*1024)throw Error('サイズ上限50MBを超えています');const x=inspectBackup(JSON.parse(await f.text()));if(n!==seq)return;if(!x.ok){out.textContent='不合格：v17の復元条件に一致しません。元ファイルを残してください。';return;}out.textContent=['形式：合格','住所マスター：'+x.master+'件','当日リスト：'+x.today+' / 500件','対象日：'+x.date,'履歴：'+x.history+'日分',...Object.entries(x.counts).map(([k,v])=>k+'：'+v+'件'),'位置設定済み：'+x.located+'件','住所マスターの正規化重複候補：'+x.duplicates+'件（自動削除しません）'].join('\n');}catch(e){if(n===seq)out.textContent='点検できません：'+e.message;}};
+</script></html>
