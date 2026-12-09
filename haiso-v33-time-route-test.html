@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https://cyberjapandata.gsi.go.jp;  connect-src https://router.project-osrm.org; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102a43">
+<title>HAISO MAP | 配達管理</title>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HAISO MAP">
+
+<style>
+:root{--navy:#102a43;--blue:#1976d2;--bg:#f3f6fa;--card:#fff;--text:#172b4d;--muted:#66788a;--line:#dce4ec;--red:#e5484d;--green:#20966a;--yellow:#d99a16;--cyan:#168aad}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}header{background:var(--navy);color:white;padding:18px 16px 14px;position:sticky;top:0;z-index:5}header .brand{font-size:21px;font-weight:800;letter-spacing:.08em}header small{display:block;color:#c7d6e5;margin-top:3px}.wrap{max-width:900px;margin:auto;padding:14px 12px 100px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px}.stat b{display:block;font-size:23px}.stat span{font-size:12px;color:var(--muted)}.tabs{display:flex;gap:7px;margin:12px 0;overflow:auto}.tab{border:1px solid var(--line);background:white;border-radius:999px;padding:10px 14px;white-space:nowrap;font-weight:700;color:var(--text)}.tab.active{background:var(--navy);color:white;border-color:var(--navy)}.panel{margin:10px 0}.panel h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{margin:8px 0}.field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5df;border-radius:10px;background:white;color:var(--text);font-size:16px;min-width:0}button:disabled{opacity:.45;cursor:default}button,.filebtn{border:0;border-radius:10px;padding:12px 14px;background:var(--navy);color:white;font-size:14px;font-weight:700;cursor:pointer}.secondary{background:#eaf0f6;color:var(--navy)}.danger{background:#fff0f0;color:#b4232c}.success{background:#e9f7f0;color:#14734f}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}.hint{font-size:12px;color:var(--muted);line-height:1.5}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.item{border-top:1px solid var(--line);padding:12px 0}.item:first-child{border-top:0}.item strong{display:block;font-size:14px;line-height:1.45}.meta{font-size:12px;color:var(--muted);margin-top:4px}.pill{display:inline-block;border-radius:999px;padding:4px 8px;font-size:11px;font-weight:800}.s-未配達{background:#ffeded;color:#b4232c}.s-配達完了{background:#e7f7ef;color:#14734f}.s-不在{background:#fff5d9;color:#986400}.s-再配達{background:#e7f5fb;color:#126b8b}.itemtools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.itemtools select{width:auto;flex:1;min-width:125px;padding:8px;font-size:14px}.itemtools button{padding:8px 10px}.hidden{display:none!important}.empty{text-align:center;color:var(--muted);padding:22px 8px}.bar{height:8px;background:#e8edf2;border-radius:99px;overflow:hidden;margin:8px 0}.bar>i{display:block;height:100%;background:var(--green);width:0}.notice{background:#fff8e6;border:1px solid #f2dfad;padding:10px;border-radius:10px;font-size:12px;line-height:1.5;color:#76520b}.bottom{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);padding:9px 12px calc(9px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}.bottom button{max-width:430px;width:100%}@media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{padding-left:10px;padding-right:10px}.stat{padding:10px}.stat b{font-size:21px}}
+
+#routeStops .route-stop{padding:9px 4px;border-bottom:1px solid #dce4ec;min-height:55px}
+.route-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px}
+.route-handle{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:#eaf0f6;color:#102a43;padding:10px 14px;font-size:20px;min-width:55px}
+.route-small{padding:9px 11px;background:#eaf0f6;color:#102a43}
+.route-stop.drag-source{opacity:.45}.route-stop.drag-target{outline:2px solid #1976d2;background:#e8f4ff;border-radius:9px}
+</style>
+<style>#deliveryMapCanvas{height:360px;border-radius:10px;z-index:0} #deliveryMapPanel{scroll-margin-top:110px} #mapLegend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#routeStops .route-stop{padding:9px 4px;border-bottom:1px solid #dce4ec;min-height:55px}
+.route-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px}
+.route-handle{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:#eaf0f6;color:#102a43;padding:10px 14px;font-size:20px;min-width:55px}
+.route-small{padding:9px 11px;background:#eaf0f6;color:#102a43}
+.route-stop.drag-source{opacity:.45}.route-stop.drag-target{outline:2px solid #1976d2;background:#e8f4ff;border-radius:9px}
+</style></head>
+<body>
+<header><div class="brand">HAISO MAP｜テスト専用</div><small>宗像市全域｜住所マスター ＋ 毎日の配達管理｜v33 TEST｜時間指定ルート改善</small></header>
+<div class="wrap">
+
+<div class="panel" style="border-left:4px solid #1976d2"><strong>テスト専用・本番とは別の保存キー</strong><p class="hint" style="margin-bottom:0">このHTMLには配達先データを埋め込んでいません。住所・メモ・当日配達リストは現在のブラウザ内に保存されます。この版ではクラウド接続を無効にしています。端末内マスターの自動同期は行いません。実際の業務データを入れる前に保存と復元を検証し、毎日JSONバックアップを別の安全な場所へ保管してください。国土地理院の地図画像を取得します。架空データ専用です。住所・メモは送信しません。地図の表示範囲は画像提供元に伝わります。</p></div>
+ <div class="stats"><div class="stat"><b id="masterCount">0</b><span>住所マスター</span></div><div class="stat"><b id="todayCount">0 / 500</b><span>今日の配達先</span></div><div class="stat"><b id="doneCount">0</b><span>配達完了</span></div></div>
+ <div class="panel" style="margin-top:10px">
+  <div class="row">
+   <div><strong>端末内データ保存</strong><div class="hint" id="storageStatus">保存状態を確認しています…</div></div>
+   <button class="secondary" id="storageCheck">保存状態を確認</button>
+  </div>
+ </div>
+ <div class="tabs"><button class="tab active" data-tab="today">今日の配達</button><button class="tab" data-tab="master">住所マスター</button><button class="tab" data-tab="history">履歴・データ</button></div>
+ <section id="today" class="view">
+  <div class="panel">
+   <h2><label for="pickSearch">配達先を検索・追加</label></h2>
+   <div class="field"><label for="pickSlot">追加する荷物の時間指定</label><select id="pickSlot"><option>指定なし</option><option>午前中</option><option>14:00〜16:00</option><option>16:00〜18:00</option><option>18:00〜20:00</option><option>19:00〜21:00</option></select></div><input id="pickSearch" type="search" enterkeyhint="search" placeholder="例：日の里 2-3、建物名 101">
+   <p id="pickStatus" class="hint" role="status"></p>
+   <div id="pickResults"></div>
+   <div class="actions"><button type="button" class="secondary hidden" id="clearPick">検索を消して次へ</button></div>
+  </div>
+  <div class="panel">
+   <h2>新しい配達先をその場で登録</h2>
+   <p class="hint">住所マスターへの保存と、今日の配達リストへの追加を同時に行います。</p>
+   <div class="field"><label>住所 *</label><input id="quickAddress" placeholder="例：宗像市〇〇 1-2-3"></div>
+   <div class="grid"><div class="field"><label>建物名</label><input id="quickBuilding" placeholder="〇〇ハイツ"></div><div class="field"><label>部屋番号</label><input id="quickRoom" placeholder="101"></div></div>
+   <div class="grid"><div class="field"><label>エリア</label><input id="quickArea" placeholder="田熊・東郷・日の里など"></div><div class="field"><label>配達メモ</label><input id="quickMemo" placeholder="入口・置き配場所など"></div></div>
+   <div class="field"><label for="quickSlot">時間指定</label><select id="quickSlot"><option>指定なし</option><option>午前中</option><option>14:00〜16:00</option><option>16:00〜18:00</option><option>18:00〜20:00</option><option>19:00〜21:00</option></select></div><button id="quickAdd" style="width:100%">住所マスター＋今日の配達に登録</button>
+  </div>
+  <div class="panel" id="v21panel"><h2>ルート検証（500件・模擬分割）</h2><p class="hint">500件は端末内の模擬データで分割結合・重複・欠落を検証。道路APIは固定テスト座標21地点のみ、4回に分割して取得します。実際の住所・現在地・メモは送信しません。出発固定、帰着なし。</p><button id="v21run">模擬分割テスト（500件）</button> <button id="v25live">道路API分割テスト（20件）</button><p id="v21status" role="status" class="hint"></p><div id="v21result"></div><hr><h2>当日リスト統合テスト</h2><p class="hint">架空の20件を空の当日リストに追加し、模擬時間または固定テスト座標の道路推定時間で並べ替えます。完了済みは末尾に維持。道路計算では固定座標のみ送信。</p><button id="seed27">架空の配達先20件を追加</button> <button id="calc27">当日リストの配達順を計算（模擬）</button> <button id="road28">当日リストの道路時間で計算</button> <button class="secondary" id="fail28">通信失敗テスト</button><hr><h2>時間指定ルート（固定座標テスト）</h2><div class="grid"><div class="field"><label for="start32">配達開始・再計算時刻</label><input id="start32" type="time" value="08:00"></div><div class="field"><label for="service32">1件の作業時間（分）</label><input id="service32" type="number" min="1" max="60" value="3"></div></div><p class="hint">午前中は8〜12時と仮定。指定内に作業完了する計画を優先。出発地点は固定、帰着なし。交通状況・休憩・現在地は未反映。架空テスト住所1〜20のみ対応。</p><button id="time32">時間指定を考慮して道路計算</button><p id="status27" role="status"></p><div id="result27"></div></div><div class="panel"><div class="row"><h2>今日の配達リスト</h2><span class="pill" style="background:#edf2f7;color:#334e68" id="todayDate"></span></div><div class="bar"><i id="progress"></i></div><div class="hint" id="progressText">配達先を追加してください。</div>
+   <div class="field"><label>今日の配達先を検索</label><input id="todaySearch" placeholder="住所・建物名で絞り込み"></div>
+   <div class="field"><label>表示する状態</label><select id="statusFilter"><option value="すべて">すべて</option><option>未配達</option><option>配達完了</option><option>不在</option><option>再配達</option></select></div>
+   <div class="field"><label for="slotFilter">時間指定で絞り込み</label><select id="slotFilter"><option>すべて</option><option>指定なし</option><option>午前中</option><option>14:00〜16:00</option><option>16:00〜18:00</option><option>18:00〜20:00</option><option>19:00〜21:00</option></select></div><p id="slotSummary" class="hint"></p><p class="notice">時間指定対応の計算は下記の専用ボタンを使用してください。従来の計算は時間指定を考慮しません。</p><button type="button" class="secondary" id="openDeliveryMap">今日の配達地図</button>
+   <div id="deliveryMapPanel" class="hidden">
+    <div id="mapLegend"><span class="pill s-未配達">未配達</span><span class="pill s-配達完了">配達完了</span><span class="pill s-不在">不在</span><span class="pill s-再配達">再配達</span></div>
+    <div class="actions"><button id="roadZoomIn" class="secondary">＋ 拡大</button><button id="roadZoomOut" class="secondary">－ 縮小</button><button id="roadReset" class="secondary">宗像市に戻る</button></div><div id="locationEditor" class="hidden"><strong id="locationTarget"></strong><p class="hint">地図をタップ、または緯度・経度を入力して保存してください。</p><div class="grid"><input id="locLat" type="number" step="any" placeholder="緯度"><input id="locLon" type="number" step="any" placeholder="経度"></div><div class="actions"><button id="locSave">座標を保存</button><button id="locCancel" class="secondary">中止</button></div></div><button id="lookup31" class="secondary hidden">架空住所から位置候補を取得</button><p id="roadPickHint" class="hint">地図を指で移動できます。</p><div id="deliveryMapCanvas" aria-label="配達先の模式図" style="height:360px;background:#eef3f8;position:relative;overflow:hidden;touch-action:none"></div><p class="hint"><a href="https://maps.gsi.go.jp/" target="_blank" rel="noopener">地理院地図（国土地理院）</a>。国土地理院の標準地図。ピンは架空の検証位置です。番号は保存済みの当日リスト順（完了を除く）、✓は配達完了です。順番の変更は当日リストに反映後、地図に表示されます。地図はリストの絞り込みにかかわらず全件を表示します。</p><button type="button" id="assignTestPins" class="secondary">架空住所すべてに宗像市周辺のテスト位置を設定</button>
+    <div class="field"><label for="routeMode">配達順の設定</label><select id="routeMode"><option value="auto">自動（走行時間の提案を優先）</option><option value="manual">手動（ドラッグ・上下ボタン）</option></select></div><p class="hint" id="routeModeHint">自動はOSRMの走行時間による提案を優先します。未取得時は直線距離の仮提案です。</p><div class="actions"><button type="button" class="secondary" id="chooseRouteStart">配達順を提案</button><button type="button" class="secondary hidden" id="clearRoute">提案を消す</button></div>
+    <section id="deliveryRoute" class="hidden" aria-label="配達順の提案"><p id="routeStatus" class="hint" role="status"></p><details id="roadRouteDetails"><summary>道路の走行時間で並べる</summary>
+     <p class="hint">試作機能です。公開テストサーバーは最大20件に制限しています。専用OSRMの実際の上限はサーバー設定と性能によります。OSRM対応HTTPS接続先へ、出発地点と配達先の座標を送信します。走行時間から次の地点を順に選ぶ簡易提案で、全体の最短経路は保証しません。</p>
+     <label for="roadEndpoint">OSRM接続先</label>
+     <input id="roadEndpoint" type="url" placeholder="https://…" autocomplete="off">
+     <button type="button" class="secondary" id="roadRoute">走行時間で提案</button>
+     <p id="roadStatus" class="hint" role="status"></p>
+    </details><ol id="routeStops"></ol></section>
+    <p id="deliveryMapStatus" class="hint" role="status"></p>
+    <div class="actions"><button type="button" class="secondary hidden" id="findMapLocation">住所から位置を探す</button><button type="button" class="hidden" id="saveMapCandidate">この候補を保存</button></div>
+    <p id="mapLookupStatus" class="hint" role="status"></p>
+    <div class="actions"><button type="button" class="secondary" id="mapDemo">テストピンを表示</button><button type="button" class="secondary hidden" id="cancelMapLocation">位置設定を中止</button></div>
+   </div>
+   <div class="row" style="margin:10px 0"><button class="secondary" id="todayPrev">前へ</button><span id="todayPage" class="hint" role="status"></span><button class="secondary" id="todayNext">次へ</button></div><div id="todayList"></div>
+   <div class="actions"><button class="secondary" id="exportToday">今日のリストをCSV出力</button><button class="danger" id="finishDay">今日の履歴を保存して新規開始</button></div>
+  </div>
+ </section>
+ <section id="master" class="view hidden">
+  <div class="panel"><h2>住所を新規登録</h2><div class="field"><label>住所 *</label><input id="address" placeholder="例：宗像市〇〇 1-2-3"></div><div class="grid"><div class="field"><label>建物名</label><input id="building" placeholder="〇〇ハイツ"></div><div class="field"><label>部屋番号</label><input id="room" placeholder="101"></div></div><div class="grid"><div class="field"><label>エリア</label><input id="area" list="areas" placeholder="町名・地区名"><datalist id="areas"><option>赤間</option><option>赤間駅周辺</option><option>東郷</option><option>田熊</option><option>日の里</option><option>田久</option><option>平井</option><option>自由ヶ丘</option><option>河東</option><option>須恵</option><option>大井</option><option>大井台</option><option>大井南</option><option>村山田</option><option>南郷</option><option>朝町</option><option>池田</option><option>鐘崎</option><option>神湊</option><option>武丸</option><option>吉留</option><option>用山</option><option>その他</option></datalist></div><div class="field"><label>配達メモ</label><input id="memo" placeholder="入口・駐車場所など"></div></div><button id="addAddress" style="width:100%;margin-top:5px">住所マスターに登録</button><p class="hint">住所・建物名・部屋番号が一致する場合は重複登録を防ぎます。住所は宗像市内を想定していますが、登録時の住所確認は利用者自身で行ってください。</p></div>
+  <div class="panel"><h2>住所マスターを検索</h2><input id="masterSearch" placeholder="住所・建物名・エリアで検索"><div class="row" style="margin-top:10px"><span class="hint" id="masterShown">登録住所 0件</span><button class="secondary" id="exportMaster">マスターCSV出力</button></div><div id="masterList"></div></div>
+ </section>
+ <section id="history" class="view hidden">
+  <div class="panel"><h2>CSV取り込み</h2><p class="hint">住所,建物名,部屋番号,エリア,メモ の列に対応。UTF-8またはExcelで保存したCSVを選択してください。1行目は見出しとして扱います。</p><input type="file" id="csvFile" accept=".csv,text/csv"><div class="actions"><button id="importCsv" style="width:100%">住所マスターへ取り込む</button></div><p class="hint" id="importResult">CSVを選択してください。</p></div>
+  <div class="panel"><h2>配達履歴</h2><div id="historyList"></div></div>
+<div class="panel"><h2>データのバックアップ</h2><p class="hint">住所マスター・今日の配達・履歴をJSONで書き出せます。別の端末へ移す場合にも利用してください。</p><div class="actions"><button id="backup">バックアップを書き出す</button><label class="filebtn secondary" style="text-align:center">バックアップを復元<input type="file" id="restore" accept=".json,application/json" hidden></label></div><p class="hint">この試作版はブラウザ内にデータを保存します。通常・予備の2か所にブラウザ内保存し、読み込み異常時の上書きを防ぎます。ただし両方ともSafariの保存領域にあり、Safari再起動後に保持される保証はありません。JSONバックアップを「ファイル」に別途保存してください。Safariの履歴・Webサイトデータ消去や端末故障で消える可能性があるため、毎日JSONバックアップを保存してください。端末内データの自動同期は行いません。公開サイトのドメインを変えるとブラウザ保存データは自動移行されません。</p></div>
+ </section>
+ <div class="notice">時間指定登録・架空住所の固定位置候補の検証版です。実住所検索は未実装です。時間指定ルートは固定座標での検証のみです。架空座標のみ外部経路サービスへ送信します。実配達・外部ナビ・住所検索は禁止です。</div>
+</div>
+<div class="bottom"><button id="toAdd">＋ 新しい住所を登録</button></div>
+<script>
+const KEY='haisoMapIsolatedV33TimeTest_20261209';
+let db={master:[],today:{date:localDate(),items:[]},history:[]};
+let recoveryBlocked=false;
+const MIRROR_KEY=KEY+'_mirror';
+const SEEN_KEY=KEY+'_everSaved';
+function localDate(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function validData(x){return x&&Array.isArray(x.master)&&x.today&&Array.isArray(x.today.items)&&Array.isArray(x.history)}
+function validBackup(x){
+ if(!validData(x)||x.today.items.length>500)return false;
+ const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+ const entry=v=>v&&typeof v.address==='string'&&v.address.trim()&&typeof v.id==='string'&&/^[a-zA-Z0-9_-]+$/.test(v.id)&&['building','room','area','memo'].every(k=>v[k]==null||typeof v[k]==='string')&&(v.location==null||validLocation(v.location));
+ const unique=items=>new Set(items.map(v=>v.id)).size===items.length;
+ const deliveries=items=>Array.isArray(items)&&items.length<=500&&items.every(v=>entry(v)&&['未配達','配達完了','不在','再配達'].includes(v.status))&&unique(items)&&new Set(items.map(quickAddressKey)).size===items.length;
+ return x.master.every(entry)&&unique(x.master)&&date(x.today.date)&&deliveries(x.today.items)&&x.history.every(h=>h&&date(h.date)&&deliveries(h.items));
+}
+function load(){
+ try{
+  const raw=localStorage.getItem(KEY),mirror=localStorage.getItem(MIRROR_KEY);
+  let recovered=false;
+  if(raw){
+   try{const x=JSON.parse(raw);if(!validData(x))throw Error('形式不正');db=x}
+   catch(e){if(mirror){const x=JSON.parse(mirror);if(!validData(x))throw Error('予備データも不正');db=x;recovered=true}
+   else throw e}
+  }else if(mirror){const x=JSON.parse(mirror);if(!validData(x))throw Error('予備データ不正');db=x;recovered=true}
+  else if(localStorage.getItem(SEEN_KEY)==='1'){recoveryBlocked=true;setStorageStatus('以前の保存記録がありますがデータが見つかりません。上書きを停止しました。',false)}
+  if(recovered){localStorage.setItem(KEY,JSON.stringify(db));setStorageStatus('予備保存からデータを読み込みました。JSONバックアップを保存してください。',true)}
+  else if(!recoveryBlocked)setStorageStatus(raw?'保存データを読み込みました。':'初回起動・または別の保存領域です。住所登録後はJSONバックアップを保存してください。',true);
+ }catch(e){console.warn(e);recoveryBlocked=true;setStorageStatus('保存データの読み込みに失敗。上書きを停止しました。',false)}
+ if(!db.today||!Array.isArray(db.today.items))db.today={date:localDate(),items:[]};
+ if(db.today.date!==localDate()&&db.today.items.length===0)db.today.date=localDate();
+}
+function checkStorage(){try{const testKey=KEY+'_test';const testValue='check_'+Date.now();localStorage.setItem(testKey,testValue);const ok=localStorage.getItem(testKey)===testValue;localStorage.removeItem(testKey);if(!ok)throw Error('確認値が一致しません');setStorageStatus('保存領域は利用できます。登録データは端末・ブラウザ内保存です。',true);alert('保存領域は利用できます。※実際の住所データのバックアップが取れたことを示すものではありません。')}catch(e){console.error(e);setStorageStatus('保存領域を利用できません。設定を確認してください。',false);alert('保存領域を確認できませんでした。プライベートブラウズやブラウザ設定を確認してください。')}}
+function setStorageStatus(message,ok=true){const el=$('storageStatus');if(el){el.textContent=message;el.style.color=ok?'#14734f':'#b4232c'}}
+function save(){
+ if(recoveryBlocked){alert('保存データを保護するため書き込みを停止しています。JSONバックアップを復元してください。');return false}
+ try{
+  const payload=JSON.stringify(db);
+  localStorage.setItem(MIRROR_KEY,payload);
+  if(localStorage.getItem(MIRROR_KEY)!==payload)throw Error('予備保存失敗');
+  localStorage.setItem(KEY,payload);
+  if(localStorage.getItem(KEY)!==payload)throw Error('通常保存失敗');
+  localStorage.setItem(SEEN_KEY,'1');
+  setStorageStatus('通常・予備の2か所に保存しました。Safari再起動後の保持は未確認です。JSONバックアップも保存してください。',true);
+  return true;
+ }catch(e){console.error(e);setStorageStatus('保存失敗：JSONバックアップを確認してください。',false);alert('保存できませんでした。');return false}
+}
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function makeId(prefix){let token;if(typeof crypto!=='undefined'&&crypto.randomUUID){token=crypto.randomUUID()}else{token=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)}return prefix+token}
+function keyOf(x){return [x.address,x.building,x.room].map(v=>String(v||'').trim().replace(/\s+/g,'').toLowerCase()).join('|')}
+function statusClass(s){return 's-'+s}
+function validLocation(location) {
+ return Array.isArray(location) && location.length === 2 &&
+ location.every(Number.isFinite) && Math.abs(location[0]) <= 85 &&
+ Math.abs(location[1]) <= 180;
+}
+function matchingLocationMaster(entry) {
+ const key = quickAddressKey(entry);
+ return db.master.find(master => quickAddressKey(master) === key &&
+   (master.id === (entry.masterId ?? entry.id) || !validLocation(master.location)))
+   ?? db.master.find(master => quickAddressKey(master) === key);
+}
+function locationKey(entry) {
+ return JSON.stringify([entry.masterId ?? entry.id, quickAddressKey(entry)]);
+}
+function rememberedLocation(entry) {
+ const local = matchingLocationMaster(entry)?.location;
+ const saved = db.cloudLocations?.[locationKey(entry)];
+ const location = validLocation(local) ? local : saved;
+ return validLocation(location) ? [...location] : undefined;
+}
+function rememberDeliveryLocation(item, location) {
+ const master = matchingLocationMaster(item);
+ if (master) {
+   const previous = master.location;
+   master.location = [...location];
+   return () => { master.location = previous; };
+ }
+ const previous = db.cloudLocations;
+ db.cloudLocations = {...previous, [locationKey(item)]: [...location]};
+ return () => { db.cloudLocations = previous; };
+}
+function mapsUrl(x){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([x.address,x.building,x.room].filter(Boolean).join(' '))}
+function render(){ $('masterCount').textContent=db.master.length.toLocaleString();$('todayCount').textContent=`${db.today.items.length} / 500`;$('doneCount').textContent=db.today.items.filter(x=>x.status==='配達完了').length;$('todayDate').textContent=db.today.date;
+ const n=db.today.items.length,d=db.today.items.filter(x=>x.status==='配達完了').length;$('progress').style.width=n?`${d/n*100}%`:'0%';$('progressText').textContent=n?`配達完了 ${d}件 ／ 残り ${n-d}件`:'配達先を追加してください。';renderPick();renderToday();renderMaster();renderHistory();if(typeof refreshTestMap==='function')refreshTestMap();}
+let quickCloudAddresses = [];
+function normalizeSearch(value) {
+ return String(value ?? '').normalize('NFKC').toLowerCase()
+   .replace(/[‐‑‒–—−]/g, '-').replace(/\s+/g, '');
+}
+function normalizeAddress(value) {
+ return normalizeSearch(value).replace(/^(?:福岡県)?宗像市/, '')
+   .replace(/(\d+)(?:丁目|番地|番)(?=\d)/g, '$1-')
+   .replace(/(\d+)号$/, '$1');
+}
+function quickAddressKey(entry) {
+ return [normalizeAddress(entry.address),
+   normalizeSearch(entry.building), normalizeSearch(entry.room)].join('|');
+}
+function renderPick() {
+ const input = $('pickSearch');
+ const query = input.value.trim();
+ const results = $('pickResults');
+ results.replaceChildren();
+ $('clearPick').classList.toggle('hidden', !query);
+ if (!query) return;
+ const terms = query.normalize('NFKC').split(/\s+/).map(normalizeAddress).filter(Boolean);
+ const added = new Set(db.today.items.map(quickAddressKey));
+ const seen = new Set();
+ const matches = [...quickCloudAddresses, ...db.master].filter(entry => {
+   const key = quickAddressKey(entry);
+   if (seen.has(key)) return false;
+   seen.add(key);
+   const searchable = normalizeAddress(entry.address) + '|' + normalizeSearch([entry.building, entry.room, entry.area].join(' '));
+   return terms.every(term => searchable.includes(term));
+ });
+ if (!matches.length) {
+   const message = document.createElement('p');
+   message.className = 'hint';
+   message.textContent = '一致する登録済みの住所がありません。';
+   results.append(message);
+ }
+ for (const entry of matches.slice(0, 20)) {
+   const row = document.createElement('div');
+   row.className = 'item row';
+   const label = document.createElement('strong');
+   label.textContent = [entry.address, entry.building, entry.room].filter(Boolean).join(' ／ ');
+   const button = document.createElement('button');
+   button.type = 'button';
+   button.disabled = added.has(quickAddressKey(entry));
+   button.textContent = button.disabled ? '追加済み' : '今日に追加';
+   button.onclick = () => {
+     const status = $('pickStatus');
+     if (recoveryBlocked || db.today.items.length >= 500) {
+       status.textContent = recoveryBlocked ? '保存保護中です。' : '今日の配達は最大500件です。';
+       return;
+     }
+     if (db.today.items.some(item => quickAddressKey(item) === quickAddressKey(entry))) return;
+     db.today.items.push({...entry, location: rememberedLocation(entry), id: makeId('d'), masterId: entry.id, status: '未配達',timeSlot:$('pickSlot').value});
+     if (!save()) {
+       db.today.items.pop();
+       status.textContent = '端末への保存に失敗しました。';
+       return;
+     }
+     render();
+     status.textContent = entry.address + 'を今日の配達に追加しました。';
+   };
+   row.append(label, button);
+   results.append(row);
+ }
+ const create = document.createElement('button');
+ create.type = 'button';
+ create.className = 'secondary';
+ create.textContent = 'この入力で新規登録';
+ create.onclick = () => {
+   const address = $('quickAddress');
+   if (address.value.trim() && !window.confirm('入力済みの住所を置き換えますか？')) return;
+   const value = query.normalize('NFKC');
+   address.value = /^宗像市/.test(value) ? '福岡県' + value :
+     /^(?:北海道|東京都|大阪府|京都府|.{2,4}県)/.test(value) ? value : '福岡県宗像市' + value;
+   address.focus();
+   address.scrollIntoView({block: 'center'});
+ };
+ results.append(create);
+}
+const TIME_SLOTS=["指定なし", "午前中", "14:00〜16:00", "16:00〜18:00", "18:00〜20:00", "19:00〜21:00"];
+function slotOf(x){return TIME_SLOTS.includes(x.timeSlot)?x.timeSlot:TIME_SLOTS[0]}
+function slotOptions(x){return TIME_SLOTS.map(t=>`<option ${t===slotOf(x)?"selected":""}>${t}</option>`).join("")}
+let todayPage=0;
+function renderToday(){ $('slotSummary').textContent=TIME_SLOTS.map(t=>t+' '+db.today.items.filter(x=>x.status!=='配達完了'&&slotOf(x)===t).length+'件').join(' ／ ');const q=$('todaySearch').value.trim().toLowerCase(),f=$('statusFilter').value;const list=db.today.items.filter(x=>($('slotFilter').value==='すべて'||slotOf(x)===$('slotFilter').value)&&(f==='すべて'||x.status===f)&&(!q||[x.address,x.building,x.room,x.area].join(' ').toLowerCase().includes(q)));const pages=Math.max(1,Math.ceil(list.length/25));todayPage=Math.min(todayPage,pages-1);$('todayPage').textContent=`${list.length}件・${todayPage+1}/${pages}ページ`;$('todayPrev').disabled=todayPage===0;$('todayNext').disabled=todayPage>=pages-1;$('todayList').innerHTML=list.slice(todayPage*25,todayPage*25+25).map(x=>`<div class="item"><div class="row"><strong>${esc(x.address)}</strong><span class="pill ${statusClass(x.status)}">${esc(x.status)}</span></div><div class="meta">${esc([x.building,x.room,x.area].filter(Boolean).join(' ／ '))}${x.memo?' · '+esc(x.memo):''}</div><div class="field"><label>時間指定</label><select data-slot="${x.id}">${slotOptions(x)}</select></div><div class="itemtools"><select data-status="${x.id}"><option ${x.status==='未配達'?'selected':''}>未配達</option><option ${x.status==='配達完了'?'selected':''}>配達完了</option><option ${x.status==='不在'?'selected':''}>不在</option><option ${x.status==='再配達'?'selected':''}>再配達</option></select><button class="secondary" data-map-location="${x.id}">地図の位置を設定</button><button class="secondary" data-nav="${x.id}">Googleマップ</button><button class="danger" data-remove="${x.id}">当日リストから外す</button></div></div>`).join('')||'<div class="empty">該当する配達先はありません</div>';document.querySelectorAll('[data-status]').forEach(s=>s.onchange=()=>{const x=db.today.items.find(i=>i.id===s.dataset.status);if(recoveryBlocked){alert('保護中です');render();return}if(x)x.status=s.value;save();render()});document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{const x=db.today.items.find(i=>i.id===b.dataset.nav);if(x)alert("テスト専用版では外部検索は禁止です。")});document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{if(recoveryBlocked){alert('保護中です');return}db.today.items=db.today.items.filter(i=>i.id!==b.dataset.remove);save();render()});}
+function renderMaster(){const q=$('masterSearch').value.trim().toLowerCase();const all=db.master.filter(x=>!q||[x.address,x.building,x.room,x.area,x.memo].join(' ').toLowerCase().includes(q));$('masterShown').textContent=`登録住所 ${db.master.length.toLocaleString()}件 ／ 表示 ${all.length}件`;$('masterList').innerHTML=all.slice(0,100).map(x=>`<div class="item"><strong>${esc(x.address)}</strong><div class="meta">${esc([x.building,x.room,x.area].filter(Boolean).join(' ／ '))}${x.memo?' · '+esc(x.memo):''}</div><div class="itemtools"><button class="secondary" data-addtoday="${x.id}">今日に追加</button><button class="secondary" data-master-location="${x.id}">${validLocation(x.location)?"位置を修正":"位置を設定"}</button><button class="secondary" data-edit="${x.id}">編集</button><button class="danger" data-del="${x.id}">削除</button></div></div>`).join('')||'<div class="empty">住所が登録されていません</div>';if(all.length>100)$('masterList').insertAdjacentHTML('beforeend','<p class="hint">表示は先頭100件までです。検索で絞り込んでください。</p>');document.querySelectorAll('[data-addtoday]').forEach(b=>b.onclick=()=>addToToday(b.dataset.addtoday));document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(recoveryBlocked){alert('保護中です');return}if(confirm('この住所をマスターから削除しますか？当日リスト・履歴の記録は残ります。')){db.master=db.master.filter(x=>x.id!==b.dataset.del);save();render()}});document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editMaster(b.dataset.edit));}
+function renderHistory(){$('historyList').innerHTML=db.history.slice().reverse().map(h=>`<div class="item"><strong>${esc(h.date)}　${h.items.length}件</strong><div class="meta">完了 ${h.items.filter(x=>x.status==='配達完了').length} ／ 不在 ${h.items.filter(x=>x.status==='不在').length} ／ 再配達 ${h.items.filter(x=>x.status==='再配達').length}</div><button class="secondary" data-hcsv="${h.date}" style="margin-top:7px">この日のCSV</button></div>`).join('')||'<div class="empty">履歴はまだありません</div>';document.querySelectorAll('[data-hcsv]').forEach(b=>b.onclick=()=>{const h=db.history.find(x=>x.date===b.dataset.hcsv);if(h)downloadCsv(h.items,`haiso_${h.date}.csv`)});}
+function addToToday(id){if(recoveryBlocked){alert('保護中のため登録できません');return}if(db.today.items.length>=500){alert('当日配達リストは最大500件です。');return}if(db.today.items.some(x=>x.masterId===id||quickAddressKey(x)===quickAddressKey(db.master.find(m=>m.id===id)||{}))){alert('この住所は今日のリストに登録済みです。');return}const m=db.master.find(x=>x.id===id);if(!m)return;db.today.items.push({...m,location:rememberedLocation(m),id:makeId('d'),masterId:m.id,status:'未配達',timeSlot:$('pickSlot').value});save();render();}
+function clearForm(){['address','building','room','area','memo'].forEach(id=>$(id).value='')}
+function addAddress(){if(recoveryBlocked){alert('保護中のため登録できません');return}const x={address:$('address').value.trim(),building:$('building').value.trim(),room:$('room').value.trim(),area:$('area').value.trim()||'未分類',memo:$('memo').value.trim()};if(!x.address){alert('住所を入力してください。');return}const duplicate=db.master.find(m=>keyOf(m)===keyOf(x));if(duplicate){alert('同じ住所・建物名・部屋番号が登録済みです。既存の住所を検索してください。');return}x.id=makeId('m');x.createdAt=new Date().toISOString();db.master.push(x);save();clearForm();render();alert('住所マスターに登録しました。')}
+function editMaster(id){if(recoveryBlocked){alert('保護中のため編集できません');return}const x=db.master.find(m=>m.id===id);if(!x)return;const a=prompt('住所',x.address);if(a===null)return;const b=prompt('建物名',x.building||'');if(b===null)return;const r=prompt('部屋番号',x.room||'');if(r===null)return;const ar=prompt('エリア',x.area||'');if(ar===null)return;const me=prompt('配達メモ',x.memo||'');if(me===null)return;const next={...x,address:a.trim(),building:b.trim(),room:r.trim(),area:ar.trim(),memo:me.trim()};if(!next.address){alert('住所は必須です');return}if(db.master.some(m=>m.id!==id&&keyOf(m)===keyOf(next))){alert('同じ住所が既に登録されています');return}if(normalizeAddress(x.address)!==normalizeAddress(next.address)) delete next.location;delete x.location;Object.assign(x,next);save();render()}
+function download(name,content,type='text/plain'){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}function downloadCsv(items,name){const rows=[['住所','建物名','部屋番号','エリア','配達メモ','配達状況','時間指定'],...items.map(x=>[x.address,x.building,x.room,x.area,x.memo,x.status||'',x.status?slotOf(x):''])];download(name,'\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8')}
+function parseCsv(text){const rows=[];let row=[],v='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'&&text[i+1]==='"'){v+='"';i++}else if(c==='"')q=false;else v+=c}else{if(c==='"')q=true;else if(c===','){row.push(v);v=''}else if(c==='\n'){row.push(v.replace(/\r$/,''));rows.push(row);row=[];v=''}else v+=c}}if(v.length||row.length){row.push(v.replace(/\r$/,''));rows.push(row)}return rows}
+function importCsv(){if(recoveryBlocked){alert('保護中のため取り込めません');return}const f=$('csvFile').files[0];if(!f){$('importResult').textContent='CSVファイルを選択してください。';return}const reader=new FileReader();reader.onload=()=>{try{let rows=parseCsv(String(reader.result).replace(/^\uFEFF/,''));if(rows.length<2)throw Error('データ行がありません');const head=rows.shift().map(s=>s.trim().toLowerCase());const find=(names,def)=>{for(const n of names){const i=head.indexOf(n);if(i>=0)return i}return def};const ix={address:find(['住所','address'],0),building:find(['建物名','建物','building'],1),room:find(['部屋番号','号室','room'],2),area:find(['エリア','地区','area'],3),memo:find(['配達メモ','メモ','memo'],4)};let added=0,dup=0,skip=0;for(const r of rows){const x={address:(r[ix.address]||'').trim(),building:(r[ix.building]||'').trim(),room:(r[ix.room]||'').trim(),area:(r[ix.area]||'').trim()||'未分類',memo:(r[ix.memo]||'').trim()};if(!x.address){skip++;continue}if(db.master.some(m=>keyOf(m)===keyOf(x))){dup++;continue}x.id=makeId('m');x.createdAt=new Date().toISOString();db.master.push(x);added++}save();render();$('importResult').textContent=`取り込み完了：追加 ${added}件／重複 ${dup}件／住所なし ${skip}件`;}catch(e){$('importResult').textContent='読み込みエラー：'+e.message}};reader.readAsText(f,'UTF-8')}
+function switchTab(tab){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==tab));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('toAdd').classList.toggle('hidden',tab!=='master')}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));$('toAdd').onclick=()=>{switchTab('master');$('address').focus();window.scrollTo({top:0,behavior:'smooth'})};$('addAddress').onclick=()=>{try{addAddress()}catch(e){console.error(e);alert('登録処理でエラーが発生しました。入力内容を確認して、もう一度お試しください。')}};$('pickSearch').oninput=()=>{ $('pickStatus').textContent = ''; renderPick(); };
+$('clearPick').onclick=()=>{ $('pickSearch').value = ''; $('pickSearch').oninput(); $('pickSearch').focus(); };$('todayPrev').onclick=()=>{todayPage=Math.max(0,todayPage-1);renderToday()};$('todayNext').onclick=()=>{todayPage++;renderToday()};$('todaySearch').oninput=$('statusFilter').onchange=()=>{todayPage=0;renderToday();refreshTestMap()};$('masterSearch').oninput=renderMaster;$('exportMaster').onclick=()=>downloadCsv(db.master,'haiso_address_master.csv');$('exportToday').onclick=()=>downloadCsv(db.today.items,'haiso_today_'+db.today.date+'.csv');$('importCsv').onclick=importCsv;
+$('quickAdd').onclick=()=>{try{
+ if(recoveryBlocked){alert('保護中のため登録できません');return}
+ const x={address:$('quickAddress').value.trim(),building:$('quickBuilding').value.trim(),room:$('quickRoom').value.trim(),area:$('quickArea').value.trim()||'未分類',memo:$('quickMemo').value.trim()};
+ if(!x.address){alert('住所を入力してください。');$('quickAddress').focus();return}
+ if(db.today.items.length>=500){alert('今日の配達リストは最大500件です。');return}
+ if(db.today.items.some(v=>quickAddressKey(v)===quickAddressKey(x))){alert('この住所は今日のリストに登録済みです。');return}
+ let m=db.master.find(v=>quickAddressKey(v)===quickAddressKey(x));
+ const newMaster = !m;
+ if(!m){m={...x,id:makeId('m'),createdAt:new Date().toISOString()};db.master.push(m)}
+ db.today.items.push({...m,location:rememberedLocation(m),id:makeId('d'),masterId:m.id,status:'未配達',timeSlot:$('quickSlot').value});
+ if (!save()) {
+   db.today.items.pop();
+   if (newMaster) db.master.pop();
+   alert('端末への保存に失敗しました。');
+   return;
+ }
+ $('pickSearch').value = '';
+ $('pickStatus').textContent = '';
+ ['quickAddress','quickBuilding','quickRoom','quickArea','quickMemo'].forEach(id=>$(id).value='');render();
+ $('pickStatus').textContent = m.address + 'を住所マスターと今日の配達に登録しました。';
+ $('pickSearch').focus();
+ }catch(e){console.error(e);alert('登録に失敗しました。Safariでページを開き直し、もう一度お試しください。')}};
+ $('finishDay').onclick=()=>{if(recoveryBlocked){alert('保護中のため操作できません');return}if(!db.today.items.length){alert('今日の配達先がありません');return}if(!confirm(`${db.today.date}の${db.today.items.length}件を履歴に保存し、新しい当日リストを開始しますか？`))return;db.history.push({date:db.today.date,items:db.today.items.map(x=>({...x}))});db.today={date:localDate(),items:[]};save();render();alert('履歴を保存しました。')};$('backup').onclick=()=>download('haiso_V33_TEST_backup_'+localDate()+'.json',JSON.stringify(db,null,2),'application/json');$('restore').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!validBackup(x))throw Error('バックアップの形式・件数・状態・IDを確認してください');if(!confirm('テスト専用データを置き換えますか？'))return;const previous=db;roadSelected=null;$('locationEditor').classList.add('hidden');db=x;recoveryBlocked=false;if(save()){render();alert('復元しました')}else{db=previous;recoveryBlocked=true}}catch(err){alert('復元できません：'+err.message)}};r.readAsText(f)};
+$('storageCheck').onclick=checkStorage;
+
+
+var roadCenter,roadZoom,roadSelected,roadDrag;
+var fixed28=[[130.54,33.805],[130.535,33.81],[130.55,33.815],[130.56,33.805],[130.55,33.79],[130.53,33.795],...Array.from({length:15},(_,i)=>[130.525+(i%5)*0.008,33.785+Math.floor(i/5)*0.012])];
+function isMapTestAddress(x){return /^福岡県宗像市架空検証地区\d+$/.test(x.address)||(x.test27===true&&/^架空テスト住所 (?:[1-9]|1[0-9]|20)$/.test(x.address));}
+function testPinLocation(x,i){if(x.test27===true&&/^架空テスト住所 (?:[1-9]|1[0-9]|20)$/.test(x.address))return [...fixed28[Number(x.address.split(" ").at(-1))]].reverse();return [33.785+0.0015*Math.floor(i/25),130.515+0.0015*(i%25)];}
+function roadProject(lat,lon,z){const n=256*2**z;return [(lon+180)/360*n,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n]}
+function roadUnproject(x,y,z){const n=256*2**z;return [Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI,x/n*360-180]}
+function refreshTestMap(){
+ const c=$('deliveryMapCanvas');if(!c||!c.clientWidth)return;
+ roadCenter=roadCenter||[33.805,130.54];roadZoom=roadZoom||13;
+ const w=c.clientWidth,h=c.clientHeight,z=roadZoom,p=roadProject(...roadCenter,z),left=p[0]-w/2,top=p[1]-h/2;
+ const frag=document.createDocumentFragment();
+ for(let y=Math.floor(top/256);y<=Math.floor((top+h)/256);y++)for(let x=Math.floor(left/256);x<=Math.floor((left+w)/256);x++){
+ if(x<0||y<0||x>=2**z||y>=2**z)continue;
+ const im=document.createElement('img');im.alt='';im.draggable=false;im.referrerPolicy='no-referrer';im.style.cssText=`position:absolute;width:256px;height:256px;left:${x*256-left}px;top:${y*256-top}px;pointer-events:none`;im.src=`https://cyberjapandata.gsi.go.jp/xyz/std/${z}/${x}/${y}.png`;frag.append(im);}
+ const colors={'未配達':'#e5484d','配達完了':'#20966a','不在':'#d99a16','再配達':'#168aad'};
+ const items=db.today.items.filter(x=>isMapTestAddress(x)&&validLocation(x.location)&&x.location[0]>33.6&&x.location[0]<34&&x.location[1]>130.2&&x.location[1]<130.8);
+ const ranks=new Map(db.today.items.filter(x=>x.status!=='配達完了').map((x,i)=>[x.id,i+1]));
+ for(const x of items){const q=roadProject(...x.location,z),pin=document.createElement('button');pin.type='button';const rank=ranks.get(x.id);pin.textContent=x.status==='配達完了'?'✓':String(rank);pin.title=slotOf(x)+' ／ '+(rank?'配達順 '+rank+'：':'')+x.address+' '+x.status;pin.setAttribute('aria-label',pin.title);pin.style.cssText=`position:absolute;left:${q[0]-left-12}px;top:${q[1]-top-12}px;width:24px;height:24px;padding:0;display:grid;place-items:center;font-size:11px;font-weight:700;color:${x.status==='不在'?'#172438':'white'};line-height:1;border:1px solid white;border-radius:50%;background:${colors[x.status]||'#777'}`;pin.onclick=()=>{if(!roadSelected)$('roadPickHint').textContent=pin.title};frag.append(pin)}
+ if(roadSelected&&validLocation(roadSelected.location)){const q=roadProject(...roadSelected.location,z),mark=document.createElement('div');mark.style.cssText=`position:absolute;left:${q[0]-left-12}px;top:${q[1]-top-12}px;width:24px;height:24px;border:3px solid #102a43;border-radius:50%;pointer-events:none`;frag.append(mark)} c.replaceChildren(frag);$('deliveryMapStatus').textContent='道路地図用位置設定済み '+items.length+' / '+db.today.items.length+' 件';
+}
+$('openDeliveryMap').onclick=()=>{$('deliveryMapPanel').classList.toggle('hidden');refreshTestMap()};
+$('roadZoomIn').onclick=()=>{roadZoom=Math.min(18,(roadZoom||13)+1);refreshTestMap()};$('roadZoomOut').onclick=()=>{roadZoom=Math.max(9,(roadZoom||13)-1);refreshTestMap()};$('roadReset').onclick=()=>{roadCenter=[33.805,130.54];roadZoom=13;refreshTestMap()};
+const roadCanvas=$('deliveryMapCanvas');
+roadCanvas.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'&&!roadSelected)return;roadDrag=[e.clientX,e.clientY];roadCanvas.setPointerCapture(e.pointerId)});
+roadCanvas.addEventListener('pointercancel',()=>{roadDrag=null});
+roadCanvas.addEventListener('pointerup',e=>{if(!roadDrag)return;const dx=e.clientX-roadDrag[0],dy=e.clientY-roadDrag[1];roadDrag=null;const p=roadProject(...roadCenter,roadZoom);if(Math.hypot(dx,dy)>8){roadCenter=roadUnproject(p[0]-dx,p[1]-dy,roadZoom);refreshTestMap();return}if(!roadSelected)return;const r=roadCanvas.getBoundingClientRect(),loc=roadUnproject(p[0]+e.clientX-r.left-r.width/2,p[1]+e.clientY-r.top-r.height/2,roadZoom);if(loc[0]<=33.6||loc[0]>=34||loc[1]<=130.2||loc[1]>=130.8){alert('宗像市周辺で設定してください');return}$('locLat').value=loc[0].toFixed(6);$('locLon').value=loc[1].toFixed(6);commitLocation(loc)});
+$('assignTestPins').onclick=()=>{if(recoveryBlocked)return;const targets=db.today.items.filter(isMapTestAddress);if(!targets.length){alert('架空住所がありません');return}if(!confirm('架空住所 '+targets.length+' 件にテスト位置を設定しますか？'))return;const previous=JSON.stringify(db);targets.forEach((x,i)=>{x.location=testPinLocation(x,i);rememberDeliveryLocation(x,x.location)});if(!save()){db=JSON.parse(previous);recoveryBlocked=true}render()};
+function closeLocation(){$('lookup31').classList.add('hidden');roadSelected=null;$('locationEditor').classList.add('hidden');$('roadPickHint').textContent='地図を指で移動できます。';refreshTestMap()}
+function commitLocation(loc){if(!roadSelected||recoveryBlocked)return;if(!validLocation(loc)||loc[0]<=33.6||loc[0]>=34||loc[1]<=130.2||loc[1]>=130.8){alert('宗像市周辺の有効な座標を入力してください');return}if(!confirm('架空住所の位置を保存しますか？'))return;const prev=JSON.stringify(db),key=quickAddressKey(roadSelected);roadSelected.location=[...loc];rememberDeliveryLocation(roadSelected,loc);db.today.items.filter(x=>quickAddressKey(x)===key).forEach(x=>x.location=[...loc]);if(!save()){db=JSON.parse(prev);recoveryBlocked=true;closeLocation();render();return}closeLocation();render();alert('位置を保存しました')}
+$('locSave').onclick=()=>{if(!$('locLat').value.trim()||!$('locLon').value.trim()){alert('緯度・経度を入力してください');return}commitLocation([Number($('locLat').value),Number($('locLon').value)])};$('locCancel').onclick=closeLocation;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-map-location],[data-master-location]');if(!b)return;const x=b.dataset.masterLocation?db.master.find(v=>v.id===b.dataset.masterLocation):db.today.items.find(v=>v.id===b.dataset.mapLocation);if(!x||recoveryBlocked)return;if(!isMapTestAddress(x)){alert('架空住所のみ設定できます');return}roadSelected=x;$('lookup31').classList.remove('hidden');switchTab('today');$('deliveryMapPanel').classList.remove('hidden');$('locationEditor').classList.remove('hidden');$('locationTarget').textContent=x.address;$('locLat').value=validLocation(x.location)?x.location[0]:'';$('locLon').value=validLocation(x.location)?x.location[1]:'';if(validLocation(x.location)){roadCenter=[...x.location];roadZoom=17}$('roadPickHint').textContent=x.address+'：地図をタップして位置を設定';refreshTestMap();$('deliveryMapPanel').scrollIntoView({block:'start'})});
+$('lookup31').onclick=()=>{if(!roadSelected||!isMapTestAddress(roadSelected))return;const loc=testPinLocation(roadSelected,0);$('locLat').value=loc[0];$('locLon').value=loc[1];roadCenter=loc;roadZoom=17;refreshTestMap();$('roadPickHint').textContent='架空住所の固定位置候補です。座標を保存、または地図で修正してください。'};
+$('slotFilter').onchange=()=>{todayPage=0;renderToday()};
+document.addEventListener('change',e=>{const id=e.target.dataset.slot;if(!id)return;const x=db.today.items.find(v=>v.id===id);if(!x||recoveryBlocked){render();return}const old=x.timeSlot;x.timeSlot=e.target.value;if(!save()){x.timeSlot=old;recoveryBlocked=true}render()});
+load();render();
+$('mapDemo').classList.add('hidden');$('routeMode').closest('.field').classList.add('hidden');$('routeModeHint').classList.add('hidden');$('chooseRouteStart').classList.add('hidden');
+
+</script>
+
+<script>document.addEventListener("click",e=>{const a=e.target.closest("a");if(a&&/^https?:/i.test(a.href)){e.preventDefault();}},true);</script><script>
+(()=>{const names=['出発',...Array.from({length:500},(_,i)=>'テスト'+(i+1))];const btn=document.getElementById('v21run'),status=document.getElementById('v21status'),out=document.getElementById('v21result');let matrix,order,base,autoOrder,manual=false,liveMode=false; const liveBtn=document.getElementById("v25live");
+function score(a){return a.slice(1).reduce((n,x,i)=>n+matrix[a[i]][x],0)}
+function optimize(m){const n=m.length, ids=Array.from({length:n},(_,i)=>i);const cost=a=>a.slice(1).reduce((s,x,i)=>s+m[a[i]][x],0);let best=ids.slice();for(let first=1;first<n;first+=Math.max(1,Math.floor(n/24))){let a=[0,first],rest=ids.slice(1).filter(x=>x!==first);while(rest.length){let k=0;for(let j=1;j<rest.length;j++)if(m[a.at(-1)][rest[j]]<m[a.at(-1)][rest[k]])k=j;a.push(rest.splice(k,1)[0])}if(cost(a)<cost(best))best=a}for(let pass=0;pass<30;pass++){let delta=0,move=null;for(let i=1;i<n;i++){const x=best[i],p=best[i-1],q=best[i+1];const removal=(q===undefined?0:m[p][q]-m[x][q])-m[p][x];for(let j=1;j<n;j++){if(j===i)continue;const a=j<i?best[j-1]:best[j],b=j<i?best[j]:best[j+1];const d=removal+m[a][x]+(b===undefined?0:m[x][b]-m[a][b]);if(d<delta-1e-8){delta=d;move=[i,j]}}}if(!move)break;const candidate=best.slice();candidate.splice(move[1],0,candidate.splice(move[0],1)[0]);if(cost(candidate)>=cost(best)-1e-8)break;best=candidate}return best}
+function mock(seed=42){let state=seed;const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);const pts=names.map(()=>[rand()*100,rand()*100]);return pts.map((a,i)=>pts.map((b,j)=>i===j?0:Math.round(30+6*(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]))+rand()*40)))}
+function show(){out.replaceChildren();const p=document.createElement('p');p.textContent='登録順 '+(score(base)/60).toFixed(1)+'分 ／ 現在順 '+(score(order)/60).toFixed(1)+'分（'+(liveMode?"道路推定時間":"模擬時間")+'）';out.append(p);const reset=document.createElement('button');reset.className='secondary';reset.textContent='自動提案順に戻す';reset.onclick=()=>{order=autoOrder.slice();manual=false;show();status.textContent='自動提案順に戻しました'};out.append(reset);order.forEach((x,i)=>{const r=document.createElement('div');r.className='item';r.textContent=(i?i+'．':'')+names[x];if(i){r.append('　前地点から '+(matrix[order[i-1]][x]/60).toFixed(1)+'分');for(const d of [-1,1]){const b=document.createElement('button');b.className='secondary';b.textContent=d<0?'↑':'↓';b.disabled=i+d<1||i+d>=order.length;b.onclick=()=>{[order[i],order[i+d]]=[order[i+d],order[i]];manual=true;show();status.textContent='手動順に変更しました（テストのみ）'};r.append(b)}}out.append(r)})}
+async function assemble(n,size,get,progress){const result=Array.from({length:n},()=>Array(n).fill(null));const groups=[];for(let i=0;i<n;i+=size)groups.push(Array.from({length:Math.min(size,n-i)},(_,j)=>i+j));let done=0;for(const rows of groups)for(const cols of groups){const block=await get(rows,cols);if(!Array.isArray(block)||block.length!==rows.length||block.some(r=>!Array.isArray(r)||r.length!==cols.length||r.some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0)))throw Error('時間データ欠落・形式不正');rows.forEach((r,i)=>cols.forEach((c,j)=>result[r][c]=block[i][j]));progress(++done,groups.length**2)}return result}
+const pts=[[130.54,33.805],[130.535,33.81],[130.55,33.815],[130.56,33.805],[130.55,33.79],[130.53,33.795],...Array.from({length:15},(_,i)=>[130.525+(i%5)*0.008,33.785+Math.floor(i/5)*0.012])];
+async function roadBlock(rows,cols){const ids=[...new Set([...rows,...cols])];const url='https://router.project-osrm.org/table/v1/driving/'+ids.map(i=>pts[i].map(v=>v.toFixed(6)).join(',')).join(';')+'?annotations=duration&sources='+rows.map(i=>ids.indexOf(i)).join(';')+'&destinations='+cols.map(i=>ids.indexOf(i)).join(';');const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),20000);try{const res=await fetch(url,{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json();if(data.code!=='Ok')throw Error(data.code||'APIエラー');return data.durations}finally{clearTimeout(timer)}}
+async function run(live){if(live&&!confirm('固定テスト座標のみを公開OSRMに4回送信します。実際の配達情報は送信しません。実行しますか？'))return;btn.disabled=liveBtn.disabled=true;out.replaceChildren();status.textContent='分割取得開始…';try{const start=performance.now();const source=live?null:mock();const n=live?21:501;matrix=await assemble(n,live?11:25,async(r,c)=>{if(live){await new Promise(resolve=>setTimeout(resolve,1100));return roadBlock(r,c)}return r.map(i=>c.map(j=>source[i][j]))},(d,t)=>{status.textContent='取得・結合 '+d+' / '+t+' ブロック'});if(source&&matrix.some((r,i)=>r.some((v,j)=>v!==source[i][j])))throw Error('結合不一致');const elapsed=performance.now()-start;base=Array.from({length:n},(_,i)=>i);const calc=performance.now();order=optimize(matrix);if(order.length!==n||order[0]!==0||new Set(order).size!==n||order.some(x=>!Number.isInteger(x)||x<0||x>=n))throw Error('配達順の重複・欠落');const ms=performance.now()-calc;autoOrder=order.slice();liveMode=live;manual=false;show();status.textContent=(live?'道路API':'模擬')+'分割成功：'+(n-1)+'件、'+n*n+'個。取得・結合 '+(elapsed/1000).toFixed(2)+'秒、計算 '+ms.toFixed(1)+' ms。重複・欠落なし。最短保証なし。'}catch(e){matrix=null;status.textContent='失敗：'+e.message+'。模擬時間で代用していません。再実行は時間を空けてください。'}finally{btn.disabled=liveBtn.disabled=false}}
+btn.onclick=()=>run(false);liveBtn.onclick=()=>run(true);
+})();
+</script><script>(()=>{
+function optimize(m){const n=m.length, ids=Array.from({length:n},(_,i)=>i);const cost=a=>a.slice(1).reduce((s,x,i)=>s+m[a[i]][x],0);let best=ids.slice();for(let first=1;first<n;first+=Math.max(1,Math.floor(n/24))){let a=[0,first],rest=ids.slice(1).filter(x=>x!==first);while(rest.length){let k=0;for(let j=1;j<rest.length;j++)if(m[a.at(-1)][rest[j]]<m[a.at(-1)][rest[k]])k=j;a.push(rest.splice(k,1)[0])}if(cost(a)<cost(best))best=a}for(let pass=0;pass<30;pass++){let delta=0,move=null;for(let i=1;i<n;i++){const x=best[i],p=best[i-1],q=best[i+1];const removal=(q===undefined?0:m[p][q]-m[x][q])-m[p][x];for(let j=1;j<n;j++){if(j===i)continue;const a=j<i?best[j-1]:best[j],b=j<i?best[j]:best[j+1];const d=removal+m[a][x]+(b===undefined?0:m[x][b]-m[a][b]);if(d<delta-1e-8){delta=d;move=[i,j]}}}if(!move)break;const candidate=best.slice();candidate.splice(move[1],0,candidate.splice(move[0],1)[0]);if(cost(candidate)>=cost(best)-1e-8)break;best=candidate}return best}
+
+const status=$('status27'),out=$('result27');let snapshot,order,auto, busy=false, mode="模擬", roadMatrix=null, roadIds=[];
+function commit(items){const old=db.today.items;db.today.items=items;if(!save()){db.today.items=old;recoveryBlocked=true;render();throw Error('保存失敗。再読み込み前にバックアップを確認してください。')}render()}
+$('seed27').onclick=()=>{if(busy)return;try{if(recoveryBlocked||db.today.items.length)throw Error('空の当日リストでのみ追加できます');if(!confirm('架空データ20件を追加しますか？'))return;commit(Array.from({length:20},(_,i)=>({id:makeId('test27-'),address:'架空テスト住所 '+(i+1),building:'',room:'',area:'テスト',memo:'検証用 '+(i+1),status:i===19?'配達完了':i===18?'不在':'未配達',test27:true})));status.textContent='20件追加（完了1件、不在1件）';out.replaceChildren()}catch(e){status.textContent=e.message}};
+function show(){out.replaceChildren();const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.className='secondary';b.onclick=fn;return b};if(roadMatrix){const p=document.createElement('p');const a=[0,...order.filter(id=>roadIds.includes(id)).map(id=>roadIds.indexOf(id)+1)];p.textContent=(mode==='模擬'?'模擬走行時間：':'道路推定走行時間：')+(a.slice(1).reduce((t,x,i)=>t+roadMatrix[a[i]][x],0)/60).toFixed(1)+'分（作業時間なし）';out.append(p)}out.append(button('自動提案順に戻す',()=>{order=auto.slice();show()}),button('この順番を当日リストに反映',()=>{try{if(recoveryBlocked||JSON.stringify(db.today)!==snapshot)throw Error('リストが変更されました。再計算してください');const items=db.today.items;const next=order.map(id=>items.find(x=>x.id===id));if(next.length!==items.length||next.some(x=>!x)||new Set(order).size!==items.length)throw Error('重複・欠落');if(!confirm('テスト用当日リストの順番を保存しますか？'))return;commit(next);snapshot=JSON.stringify(db.today);status.textContent='反映・保存成功：'+next.length+'件。登録情報・配達状況を維持。';out.replaceChildren()}catch(e){status.textContent=e.message}}));order.forEach((id,i)=>{const x=JSON.parse(snapshot).items.find(x=>x.id===id);const r=document.createElement('div');r.className='item';r.textContent=(i+1)+'．'+x.address+' ／ '+x.status+' ';if(x.status!=='配達完了')for(const d of [-1,1]){const b=button(d<0?'↑':'↓',()=>{[order[i],order[i+d]]=[order[i+d],order[i]];show()});b.disabled=i+d<0||i+d>=order.length||JSON.parse(snapshot).items.find(y=>y.id===order[i+d])?.status==='配達完了';r.append(b)}out.append(r)});display32()}
+$('calc27').onclick=()=>{if(busy)return;roadMatrix=null;mode='模擬';try{out.replaceChildren();const items=db.today.items;if(recoveryBlocked||!items.length||items.some(x=>!x.test27)||new Set(items.map(x=>x.id)).size!==items.length)throw Error('架空テストデータのみ対応');snapshot=JSON.stringify(db.today);const pending=items.filter(x=>x.status!=='配達完了'),done=items.filter(x=>x.status==='配達完了');const pts=[[0,0],...pending.map(x=>{const n=Number(x.address.split(' ').at(-1));return [(n*37)%101,(n*53)%97]})];const m=pts.map((a,i)=>pts.map((b,j)=>i===j?0:30+6*(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]))));order=[...optimize(m).slice(1).map(i=>pending[i-1].id),...done.map(x=>x.id)];auto=order.slice();status.textContent='模擬計算成功：対象 '+pending.length+'件、完了 '+done.length+'件。未反映。';show()}catch(e){status.textContent=e.message}};
+
+
+function baseline32(m,pending,start,service){
+ const windows={'午前中':[480,720],'14:00〜16:00':[840,960],'16:00〜18:00':[960,1080],'18:00〜20:00':[1080,1200],'19:00〜21:00':[1140,1260]};
+ const win=i=>windows[slotOf(pending[i-1])]||[0,1440];
+ function evaluate(a){let t=start,late=0,delay=0,wait=0,drive=0;const rows=[];for(let k=1;k<a.length;k++){const i=a[k],d=m[a[k-1]][i]/60,[lo,hi]=win(i),arrival=t+d,begin=Math.max(arrival,lo),end=begin+service;drive+=d;wait+=begin-arrival;const l=Math.max(0,end-hi);late+=Number(l>1e-8);delay+=l;rows.push({id:pending[i-1].id,arrival,begin,end,l});t=end}return {rows,late,delay,wait,drive,end:t,score:late*1e7+delay*1e3+t-start};}
+ const ids=pending.map((_,i)=>i+1);let best=[0,...ids];for(const weight of [0,0.25,1,4,20]){let a=[0],rest=ids.slice(),t=start;while(rest.length){let k=0,b=Infinity;rest.forEach((i,j)=>{const [lo,hi]=win(i),arr=t+m[a.at(-1)][i]/60,end=Math.max(arr,lo)+service;const score=end-t+weight*Math.max(0,hi-t)/60+Math.max(0,end-hi)*10000;if(score<b){b=score;k=j}});const i=rest.splice(k,1)[0];t=Math.max(t+m[a.at(-1)][i]/60,win(i)[0])+service;a.push(i)}if(evaluate(a).score<evaluate(best).score)best=a;}
+ for(let pass=0;pass<20;pass++){let candidate=best,score=evaluate(best).score;for(let i=1;i<best.length;i++)for(let j=1;j<best.length;j++){if(i===j)continue;const a=best.slice();a.splice(j,0,a.splice(i,1)[0]);const v=evaluate(a).score;if(v<score-1e-8){score=v;candidate=a}}if(candidate===best)break;best=candidate}return best;
+}
+function plan32(m,pending,start,service){
+ const windows={'午前中':[480,720],'14:00〜16:00':[840,960],'16:00〜18:00':[960,1080],'18:00〜20:00':[1080,1200],'19:00〜21:00':[1140,1260]};
+ const win=i=>windows[slotOf(pending[i-1])]||[0,1440];
+ function evaluate(a){let t=start,late=0,delay=0,wait=0,drive=0;for(let k=1;k<a.length;k++){const i=a[k],d=m[a[k-1]][i]/60,[lo,hi]=win(i),arr=t+d,begin=Math.max(arr,lo);t=begin+service;drive+=d;wait+=begin-arr;const l=Math.max(0,t-hi);late+=Number(l>1e-8);delay+=l}return [late,delay,t,drive,wait]}
+ const better=(a,b)=>{for(let i=0;i<a.length;i++){if(Math.abs(a[i]-b[i])>1e-7)return a[i]<b[i]}return false};
+ let best=baseline32(m,pending,start,service), score=evaluate(best);
+ function consider(a){const v=evaluate(a);if(better(v,score)){best=a;score=v}}
+ const ids=pending.map((_,i)=>i+1);
+ for(const weight of [0,0.1,0.5,1,2,5]){let a=[0],rest=ids.slice(),t=start;while(rest.length){let k=0,b=Infinity;rest.forEach((i,j)=>{const [lo,hi]=win(i),d=m[a.at(-1)][i]/60,arr=t+d,end=Math.max(arr,lo)+service;const cost=d+Math.max(0,lo-arr)*2+weight*Math.max(0,hi-t)/60+Math.max(0,end-hi)*10000;if(cost<b){b=cost;k=j}});const i=rest.splice(k,1)[0];t=Math.max(t+m[a.at(-1)][i]/60,win(i)[0])+service;a.push(i)}consider(a)}
+ for(let pass=0;pass<20;pass++){const base=best;for(let i=1;i<base.length;i++)for(let j=i+1;j<base.length;j++){let a=base.slice();[a[i],a[j]]=[a[j],a[i]];consider(a);a=base.slice();a.splice(j,0,a.splice(i,1)[0]);consider(a);a=base.slice();a.splice(i,0,a.splice(j,1)[0]);consider(a)}if(base===best)break}return best;
+}
+let timing32=null;
+function display32(){if(!timing32||!roadMatrix)return;const {start,service}=timing32;let t=start,wait=0,late=0,drive=0,work=0;const fmt=v=>{v=Math.ceil(v-1e-8);return (v>=1440?'翌日以降 ':'')+String(Math.floor(v/60)%24).padStart(2,'0')+':'+String(v%60).padStart(2,'0')};const windows={'午前中':[480,720],'14:00〜16:00':[840,960],'16:00〜18:00':[960,1080],'18:00〜20:00':[1080,1200],'19:00〜21:00':[1140,1260]};let prev=0;const box=document.createElement('div');for(const id of order.filter(id=>roadIds.includes(id))){const i=roadIds.indexOf(id)+1,x=JSON.parse(snapshot).items.find(v=>v.id===id),arr=t+roadMatrix[prev][i]/60,[lo,hi]=windows[slotOf(x)]||[0,1440],begin=Math.max(arr,lo);t=begin+service;wait+=begin-arr;drive+=roadMatrix[prev][i]/60;work+=service;const bad=t>hi+1e-8;late+=Number(bad);const p=document.createElement('p');p.textContent=x.address+' ／ '+slotOf(x)+' ／ 到着 '+fmt(arr)+'・作業 '+fmt(begin)+'〜'+fmt(t)+(bad?' ⚠ 時間超過':'');box.append(p);prev=i}const h=document.createElement('p');h.className='notice';h.textContent='終了予定 '+fmt(t)+' ／ 待機 '+Math.ceil(wait)+'分 ／ 走行 '+drive.toFixed(1)+'分 ／ 作業 '+work+'分 ／ 時間超過 '+late+'件（最適性・到着保証なし）';box.prepend(h);out.prepend(box);}
+
+async function road28(fail,timeMode=false){if(busy)return;out.replaceChildren();roadMatrix=null;timing32=null;try{const startText=$('start32').value, service=Number($('service32').value);if(timeMode&&(!/^\d{2}:\d{2}$/.test(startText)||!Number.isFinite(service)||service<1||service>60))throw Error('開始時刻と作業時間を確認してください');const start=startText.split(':').reduce((a,b)=>a*60+Number(b),0);const items=db.today.items;const nums=items.map(x=>Number(x.address.split(' ').at(-1)));if(recoveryBlocked||!items.length||items.length>20||items.some((x,i)=>!x.test27||x.address!=='架空テスト住所 '+nums[i]||!Number.isInteger(nums[i])||nums[i]<1||nums[i]>20)||new Set(nums).size!==items.length||new Set(items.map(x=>x.id)).size!==items.length)throw Error('架空テストデータのみ対応');const pending=items.filter(x=>x.status!=='配達完了'),done=items.filter(x=>x.status==='配達完了');if(!pending.length)throw Error('未完了の配達先がありません');if(!fail&&!confirm('固定テスト座標のみ公開OSRMへ送信します。実住所・メモは送信しません。実行しますか？'))return;busy=true;const buttons=['seed27','calc27','road28','fail28','v21run','v25live','time32'].map($);buttons.forEach(b=>b.disabled=true);snapshot=JSON.stringify(db.today);const points=[fixed28[0],...pending.map(x=>fixed28[Number(x.address.split(' ').at(-1))])];const n=points.length,m=Array.from({length:n},()=>Array(n).fill(null));const groups=[];for(let i=0;i<n;i+=11)groups.push(Array.from({length:Math.min(11,n-i)},(_,j)=>i+j));let count=0;for(const rows of groups)for(const cols of groups){status.textContent='道路時間取得 '+(++count)+' / '+groups.length**2;if(fail)throw Error('模擬通信エラー');await new Promise(r=>setTimeout(r,1100));const ids=[...new Set([...rows,...cols])];const url='https://router.project-osrm.org/table/v1/driving/'+ids.map(i=>points[i].join(',')).join(';')+'?annotations=duration&sources='+rows.map(i=>ids.indexOf(i)).join(';')+'&destinations='+cols.map(i=>ids.indexOf(i)).join(';');const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);let block;try{const res=await fetch(url,{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json();if(data.code!=='Ok')throw Error('道路APIエラー');block=data.durations}finally{clearTimeout(timer)}if(!Array.isArray(block)||block.length!==rows.length||block.some(r=>!Array.isArray(r)||r.length!==cols.length||r.some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0)))throw Error('道路時間欠落');rows.forEach((r,i)=>cols.forEach((c,j)=>m[r][c]=block[i][j]))}if(JSON.stringify(db.today)!==snapshot)throw Error('リスト変更あり。再計算してください');const a=timeMode?plan32(m,pending,start,service):optimize(m);if(a.length!==n||a[0]!==0||new Set(a).size!==n||a.some(i=>!Number.isInteger(i)||i<0||i>=n))throw Error('順序不正');roadIds=pending.map(x=>x.id);roadMatrix=m;order=[...a.slice(1).map(i=>pending[i-1].id),...done.map(x=>x.id)];auto=order.slice();mode='道路';timing32=timeMode?{start,service}:null;status.textContent='道路計算成功：対象 '+pending.length+'件、完了 '+done.length+'件。未反映。最短保証なし。';show()}catch(e){roadMatrix=null;out.replaceChildren();status.textContent='計算中止：'+e.message+'。この計算では当日リストを変更していません。'}finally{busy=false;['seed27','calc27','road28','fail28','v21run','v25live','time32'].forEach(id=>$(id).disabled=false)}}
+const localButton=document.createElement('button');localButton.textContent='時間指定の模擬計算（通信なし）';$('time32').after(localButton);localButton.onclick=()=>{if(busy)return;roadMatrix=null;timing32=null;out.replaceChildren();try{const items=db.today.items;if(recoveryBlocked||!items.length||items.length>20||items.some(x=>!x.test27||!/^架空テスト住所 (?:[1-9]|1[0-9]|20)$/.test(x.address))||new Set(items.map(x=>x.id)).size!==items.length)throw Error('架空テストデータのみ対応');const pending=items.filter(x=>x.status!=='配達完了'),done=items.filter(x=>x.status==='配達完了');if(!pending.length)throw Error('未完了なし');const startText=$('start32').value,service=Number($('service32').value);if(!/^\d{2}:\d{2}$/.test(startText)||!Number.isFinite(service)||service<1||service>60)throw Error('開始時刻・作業時間を確認');const start=startText.split(':').reduce((a,b)=>a*60+Number(b),0);const pts=[[0,0],...pending.map(x=>{const n=Number(x.address.split(' ').at(-1));return [(n*37)%101,(n*53)%97]})];const m=pts.map((a,i)=>pts.map((b,j)=>i===j?0:30+6*(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]))));snapshot=JSON.stringify(db.today);roadIds=pending.map(x=>x.id);roadMatrix=m;timing32={start,service};order=[...plan32(m,pending,start,service).slice(1).map(i=>pending[i-1].id),...done.map(x=>x.id)];auto=order.slice();mode='模擬';status.textContent='模擬時間指定計算成功（道路時間ではありません）。未反映。';show()}catch(e){roadMatrix=null;timing32=null;status.textContent=e.message}};$('time32').onclick=()=>road28(false,true);$('road28').onclick=()=>road28(false);$('fail28').onclick=()=>road28(true);
+})();</script></body></html>
